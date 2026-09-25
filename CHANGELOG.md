@@ -2,7 +2,7 @@
 
 All notable changes to the devils-advocate plugin. Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow [SemVer](https://semver.org/). Older releases (pre-3.0) predate this file — see git history.
 
-## [Unreleased]
+## [3.4.0] — 2026-09-25
 
 ### Added
 
