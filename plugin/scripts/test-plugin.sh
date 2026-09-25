@@ -161,6 +161,15 @@ if grep -q "PASS" "skills/critique/SKILL.md" && grep -q "Result:" "skills/critiq
 else
   fail "skills/critique/SKILL.md missing binary result format"
 fi
+
+# Exact entry shape the log skill parses
+if grep -q '^ *## Check #N — Critique | YYYY-MM-DD HH:MM | <git-sha>$' "skills/critique/SKILL.md" \
+  && grep -q '^ *- \*\*Result:\*\* X/Y PASS$' "skills/critique/SKILL.md" \
+  && grep -q '^ *- \*\*Failing:\*\*' "skills/critique/SKILL.md"; then
+  pass "session entry header, Result, and Failing lines match log format"
+else
+  fail "session entry format drifted from '## Check #N — Critique | YYYY-MM-DD HH:MM | <git-sha>'"
+fi
 echo ""
 
 # ---------------------------------------------------------------------------
@@ -648,15 +657,15 @@ fi
 echo ""
 
 # ---------------------------------------------------------------------------
-# 14. CoT instruction and verdict quality
+# 14. Unverified routing and verdict quality
 # ---------------------------------------------------------------------------
-echo "CoT instruction and verdict quality"
+echo "Unverified routing and verdict quality"
 
-# Dispatch prompt includes CoT instruction
-if grep -q "think step by step before marking it PASS or FAIL" "skills/critique/SKILL.md"; then
-  pass "dispatch prompt includes CoT instruction"
+# Unverifiable criteria are not failed (a FAIL needs evidence of a defect)
+if grep -q "Couldn't verify?" "skills/critique/SKILL.md" && grep -q "(unverified)" "skills/critique/SKILL.md"; then
+  pass "skills/critique/SKILL.md routes unverifiable criteria to Unverified"
 else
-  fail "dispatch prompt missing CoT instruction"
+  fail "skills/critique/SKILL.md missing unverifiable-criterion rule"
 fi
 
 # READY TO SHIP verdict present (code mode)
@@ -713,13 +722,19 @@ else
   pass "dispatch template does not hardcode a model"
 fi
 
-# Dispatch template is self-contained: session entry format appears in the
-# template as well as Step 5 (the subagent never sees Step 5)
-ENTRY_COUNT=$(grep -c "Check #N" "skills/critique/SKILL.md" || true)
-if [ "$ENTRY_COUNT" -ge 2 ]; then
-  pass "session entry format present in both dispatch template and Step 5"
+# Dispatch is self-contained by pointing the subagent at this SKILL.md, so it
+# gets the gates, criteria, output format, and log steps — not a partial copy
+for slot in SKILL_PATH TARGET TASK; do
+  if grep -q "^- \`$slot\`" "skills/critique/SKILL.md"; then
+    pass "dispatch template defines the $slot slot"
+  else
+    fail "dispatch template missing $slot slot"
+  fi
+done
+if grep -q "Read SKILL_PATH and follow it" "skills/critique/SKILL.md" && grep -q "skip Step 0" "skills/critique/SKILL.md"; then
+  pass "dispatch prompt has subagent follow SKILL.md (minus Step 0)"
 else
-  fail "session entry format appears $ENTRY_COUNT time(s); dispatch template not self-contained"
+  fail "dispatch prompt does not hand the subagent the full skill"
 fi
 
 # Fix-recheck loop rule present
@@ -729,12 +744,51 @@ else
   fail "skills/critique/SKILL.md missing fix-recheck loop rule"
 fi
 
-# Code-mode eval fixtures exist
-for fixture in code-with-placeholder code-unvalidated-input code-clean; do
+# Eval fixtures exist
+for fixture in code-with-placeholder code-unvalidated-input code-clean \
+  code-repeated-injection code-minor-only plan-recritique-partial-fix; do
   if [ -f "tests/fixtures/$fixture.md" ]; then
     pass "eval fixture exists: $fixture.md"
   else
     fail "eval fixture missing: $fixture.md"
+  fi
+done
+
+echo ""
+
+# ---------------------------------------------------------------------------
+# 16. Round reduction: every location, severity, sweeps, re-critique, fixing
+# ---------------------------------------------------------------------------
+echo "Round reduction"
+
+SKILL_FILE="skills/critique/SKILL.md"
+check_skill() {
+  if grep -q -- "$1" "$SKILL_FILE"; then pass "$2"; else fail "$2 (missing: $1)"; fi
+}
+check_skill 'for \*\*every\*\* location' "FAILs cite every location, not just the first"
+check_skill '`\[blocker\]`' "severity tag [blocker] defined"
+check_skill '`\[minor\]`' "severity tag [minor] defined"
+check_skill 'severity never turns a FAIL into a PASS' "severity cannot soften a FAIL"
+check_skill 'VERDICT: MINOR FIXES ONLY' "minor-only verdict present"
+check_skill 'Sweep the open-ended criteria completely' "exhaustive sweep for open-ended criteria"
+check_skill 'Repeated facts' "sibling-occurrence sweep present"
+check_skill 'Re-critique checks' "re-critique checks present"
+check_skill '(recurring)' "recurring marker defined"
+check_skill 'Previous PASSes are not carried forward' "re-critique does a full fresh pass"
+check_skill '^## Applying Fixes' "Applying Fixes section present"
+check_skill 'Propagate' "fix step propagates to sibling occurrences"
+check_skill 'Reconcile' "fix step reconciles additions with existing content"
+for slot in PREVIOUS CHANGES; do
+  check_skill "^- \`$slot\`" "dispatch template defines the $slot slot"
+done
+check_skill '^   - \*\*Target:\*\*' "session entry records Target (for re-critique lookup)"
+
+# eval.sh wires up every fixture
+for fixture in code-repeated-injection code-minor-only plan-recritique-partial-fix; do
+  if grep -q "tests/fixtures/$fixture.md" scripts/eval.sh; then
+    pass "eval.sh runs $fixture"
+  else
+    fail "eval.sh does not run $fixture"
   fi
 done
 

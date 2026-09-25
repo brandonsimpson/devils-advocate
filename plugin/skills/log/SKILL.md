@@ -1,6 +1,6 @@
 ---
 name: log
-description: Display session log of all checks and scores.
+description: Display the history of critique checks and results.
 ---
 
 # Session Log
@@ -17,7 +17,8 @@ Display the critique history for this session.
 3. **If the file exists** — Display its contents and add a brief summary:
    - Total number of checks run
    - Pass rate trend (improving, declining, or stable)
-   - Worst result (the check with the most failing criteria)
+   - Worst result (the check with the most `[blocker]` FAILs; ties broken by total failing criteria)
+   - Any criterion marked `(recurring)` — it survived a fix round and is worth a closer look
    - Note: Each entry includes a git SHA linking the check to a specific commit
 
 4. **List individual log files** — Use Glob to check for files in `.devils-advocate/logs/*.md`. If any exist, list their filenames so the user knows which detailed critiques are available to read.

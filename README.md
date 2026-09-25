@@ -134,7 +134,7 @@ Unverified:
 
 Every critique ends with an **Unverified** section — at least one thing it did *not* check. A reviewer that claims it verified everything is lying.
 
-When criteria fail, the critique offers to fix them and re-run. Each critique authorizes exactly one commit, so the cycle closes itself: **fix → re-critique → commit**.
+Every FAIL lists **every** location the problem appears and is tagged `[blocker]` or `[minor]`. When criteria fail, the critique offers to fix them. The fix step covers every location, propagates each correction to other copies of the same fact, and checks that new content agrees with what was already there. It then re-runs the critique only if a blocker failed. The re-critique checks the previous FAILs first (anything that survived is marked `(recurring)`), reviews what the fixes changed, then does a fresh full pass. Minor-only results get `VERDICT: MINOR FIXES ONLY` and go straight to commit. Each critique authorizes exactly one commit: **fix → re-critique (blockers only) → commit**.
 
 ### `/devils-advocate:log`
 

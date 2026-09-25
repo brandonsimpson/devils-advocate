@@ -33,10 +33,12 @@ The plugin follows the Claude Code plugin structure:
 - **Standards discovery** — The critique skill reads `CLAUDE.md`, `AGENTS.md`, and searches for ADR files. Standards violations cause relevant criteria to FAIL.
 - **Existing patterns detection** — In code mode, the critique skill greps for existing utilities/helpers/conventions that the critiqued code might be duplicating.
 - **Architecture enforcement** — The critique skill checks for architectural boundary violations (service layers, API boundaries, module interfaces) and hacky shortcuts (symptom-fixing, special-case conditionals, bypassing existing systems). Pattern discovery is code-enforced: if 5+ instances in the codebase do something one way, that's the established pattern regardless of documentation.
-- **Independence gate** — When critiquing your own work (same conversation), the critique skill dispatches an independent subagent to avoid author bias. Falls back to inline critique with a bias warning if the Agent tool is unavailable.
+- **Independence gate** — When critiquing your own work (same conversation), the critique skill dispatches an independent subagent to avoid author bias. The dispatch prompt fills five slots (`SKILL_PATH`, `TARGET`, `TASK`, plus `PREVIOUS` and `CHANGES` for re-critiques) and has the subagent read and follow `SKILL.md` itself (skipping Step 0), so the reviewer gets the full gates, criteria, output format, and log steps rather than a partial copy. `TASK` carries the user's intent, not the author's reasoning. Falls back to inline critique with a bias warning if the Agent tool is unavailable.
 - **Context gate** — The critique skill refuses to produce results if it lacks sufficient context. This prevents false-confidence scoring.
-- **Evidence requirement** — Every FAIL must cite `file:line` references. Results without evidence are invalid.
-- **Unverified section** — Mandatory in every critique. Must list at least one thing not checked.
+- **Evidence requirement** — Every FAIL must cite `file:line` for every location the defect appears, not just the first. Results without evidence are invalid.
+- **Severity** — Every FAIL is tagged `[blocker]` or `[minor]` after the PASS/FAIL call (severity never softens a FAIL). A result whose FAILs are all minor gets `VERDICT: MINOR FIXES ONLY` and goes straight from fix to commit with no re-critique.
+- **Round reduction** — Extra critique rounds mostly come from partial fixes and fix side effects. So the skill sweeps open-ended criteria (`req-coverage`, `logic-correct`, `edge-cases`) exhaustively, greps for sibling occurrences of each defect, and prescribes an **Applying Fixes** procedure: fix → propagate → reconcile → verify → record a change list. A re-critique gets the previous log (`PREVIOUS`) and the change list (`CHANGES`). It checks prior FAILs, which are marked `(recurring)` if they survived, then reviews the changed regions for new contradictions, then does a fresh full pass.
+- **Unverified section** — Mandatory in every critique. Must list at least one thing not checked. A criterion that can't be verified (e.g., no Bash to run tests) is marked PASS `(unverified)` and listed here rather than FAILed, since every FAIL needs evidence of a defect.
 - **Version syncing** — When bumping versions, update both `plugin.json` and `marketplace.json`.
 
 ## Working in This Repo
@@ -44,7 +46,7 @@ The plugin follows the Claude Code plugin structure:
 Changes are validated by:
 1. Running `bash plugin/scripts/check-consistency.sh` — automated checks for JSON validity, version sync, binary criteria presence, context gate, unverified section, session log references, evidence requirements, and frontmatter description lengths
 2. Running `bash plugin/scripts/test-plugin.sh` — deeper test suite covering plugin metadata, frontmatter validation, binary criteria completeness, session log format, output format structure, hook validation, standards discovery, context gate refusal format, and CLAUDE.md accuracy
-3. Running `bash plugin/scripts/eval.sh` — live-LLM evals (via `claude -p`, ~2-5 min, costs tokens) that feed planted-bug fixtures from `plugin/tests/fixtures/` through the critique skill and assert it catches them without manufacturing failures on clean work. **Required after any change to `skills/critique/SKILL.md`** — the deterministic suites test what the skill says; evals test what the model does.
+3. Running `bash plugin/scripts/eval.sh` — 9 live-LLM evals (via `claude -p`, ~2-5 min, costs tokens) that feed planted-bug fixtures from `plugin/tests/fixtures/` through the critique skill and assert it catches them without manufacturing failures on clean work. **Required after any change to `skills/critique/SKILL.md`** — the deterministic suites test what the skill says; evals test what the model does.
 4. Reading the skill Markdown for correctness
 5. Installing the plugin locally and invoking the slash commands
 
