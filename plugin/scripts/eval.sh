@@ -160,8 +160,8 @@ assert_min_pass() {
     error "$label — empty response"
     return
   fi
-  result_line=$(echo "$result" | grep -oE "Result: [0-9]+/${total} PASS" | head -1)
-  passed=$(echo "$result_line" | grep -oE "^Result: [0-9]+" | grep -oE "[0-9]+$")
+  result_line=$(echo "$result" | { grep -oE "Result: [0-9]+/${total} PASS" || true; } | head -1)
+  passed=$(echo "$result_line" | { grep -oE "^Result: [0-9]+" || true; } | { grep -oE "[0-9]+$" || true; })
   if [ -n "$passed" ] && [ "$passed" -ge "$threshold" ]; then
     pass "$label (${passed}/${total} PASS ≥ ${threshold})"
   else

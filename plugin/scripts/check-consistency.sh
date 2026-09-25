@@ -123,7 +123,7 @@ fi
 # "10 dimensions" before "7 dimensions" (lexicographic).
 for entry in "../README.md README.md" "CLAUDE.md plugin/CLAUDE.md"; do
   doc="${entry%% *}"; label="${entry##* }"
-  STATED_DIMS=$(grep -oE "[0-9]+ dimensions" "$doc" | sort -u | tr '\n' ' ')
+  STATED_DIMS=$({ grep -oE "[0-9]+ dimensions" "$doc" || true; } | sort -u | tr '\n' ' ')
   if [ "$STATED_DIMS" = "${PLAN_DIMS} dimensions ${CODE_DIMS} dimensions " ]; then
     pass "$label states only ${CODE_DIMS}/${PLAN_DIMS} dimensions"
   else
@@ -139,7 +139,7 @@ for entry in "../README.md README.md" "CLAUDE.md plugin/CLAUDE.md"; do
   fi
   # Eval count prose must match the evals eval.sh actually launches
   EVAL_COUNT=$(grep -cE '^\(run_(plan|code)_critique ' scripts/eval.sh || true)
-  STATED_EVALS=$(grep -oE "[0-9]+ live-LLM evals" "$doc" | sort -u | tr '\n' ' ')
+  STATED_EVALS=$({ grep -oE "[0-9]+ live-LLM evals" "$doc" || true; } | sort -u | tr '\n' ' ')
   if [ "$STATED_EVALS" = "${EVAL_COUNT} live-LLM evals " ]; then
     pass "$label states ${EVAL_COUNT} live-LLM evals"
   else

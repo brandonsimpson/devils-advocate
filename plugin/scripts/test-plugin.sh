@@ -284,8 +284,8 @@ else
 fi
 
 # All hook commands use node
-NODE_COUNT=$(grep -c '"command": "node -e' "hooks/hooks.json")
-COMMAND_COUNT=$(grep -c '"command":' "hooks/hooks.json")
+NODE_COUNT=$(grep -c '"command": "node -e' "hooks/hooks.json" || true)
+COMMAND_COUNT=$(grep -c '"command":' "hooks/hooks.json" || true)
 if [ "$NODE_COUNT" -eq "$COMMAND_COUNT" ]; then
   pass "all hook commands use node ($NODE_COUNT/$COMMAND_COUNT)"
 else
@@ -805,7 +805,7 @@ echo ""
 
 # README states the deterministic total across both suites; this check counts
 # itself (+1) so the number stays exact
-CONS_TOTAL=$(echo "$QUIET_OUT" | sed 's/\x1b\[[0-9;]*m//g' | grep -oE 'Results: [0-9]+ passed(, [0-9]+ failed)?' | grep -oE '[0-9]+' | paste -sd+ - | bc)
+CONS_TOTAL=$(echo "$QUIET_OUT" | sed 's/\x1b\[[0-9;]*m//g' | { grep -oE 'Results: [0-9]+ passed(, [0-9]+ failed)?' || true; } | { grep -oE '[0-9]+' || true; } | paste -sd+ - | bc || true)
 DET_TOTAL=$(( ${CONS_TOTAL:-0} + PASS + FAIL + 1 ))
 if grep -q "ships with ${DET_TOTAL} deterministic checks" ../README.md; then
   pass "README states the deterministic total (${DET_TOTAL})"

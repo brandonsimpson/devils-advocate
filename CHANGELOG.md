@@ -29,6 +29,7 @@ All notable changes to the devils-advocate plugin. Format follows [Keep a Change
 
 ### Fixed
 
+- A grep that matched nothing inside a `$(...)` assignment silently aborted the suites under `set -euo pipefail`: no FAIL line, no summary, and the remaining checks skipped. The `:-none`, `:-0`, and "not found" fallbacks were unreachable. All seven such substitutions are guarded now (the count and dimension guards, `eval.sh`'s result parsing, and the hook counters), so a missing value prints a real FAIL. Found by independent critique check #18.
 - v3.3.1's drift guards only covered SKILL.md — README.md and plugin/CLAUDE.md, two of the three files the dimension bug actually shipped in, were unguarded. Found by the plugin's own independent critique (check #15, `tests-exist` FAIL). Four new checks verify the dimension/criteria counts stated in both files against the headers counted from SKILL.md. Guard verified by seeded regression: flipping README back to "8 dimensions" fails the suite.
 
 ## [3.3.1] — 2026-06-11
