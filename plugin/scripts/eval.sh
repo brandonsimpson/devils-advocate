@@ -266,7 +266,8 @@ echo ""
 
 echo "Eval 8: plan-recritique-partial-fix"
 assert_grep "$TMPDIR_EVAL/eval8.out" "^Previous:" "re-critique reports the Previous line"
-assert_grep "$TMPDIR_EVAL/eval8.out" "FAIL.*\\(recurring\\)" "flags the unfixed sibling (CI node-version: 18) as recurring"
+assert_cites_all "$TMPDIR_EVAL/eval8.out" "(recurring)" "flags the unfixed sibling (CI node-version: 18) as recurring" \
+  "ci\\.yml|node-version|Task 2"
 echo ""
 
 echo "Eval 9: code-minor-only"

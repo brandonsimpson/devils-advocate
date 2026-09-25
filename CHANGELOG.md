@@ -11,8 +11,9 @@ All notable changes to the devils-advocate plugin. Format follows [Keep a Change
   - Open-ended criteria (`req-coverage`, `logic-correct`, `edge-cases`) are swept exhaustively, and the reviewer greps for other copies of each defect.
   - A new **Applying Fixes** procedure: fix → propagate → reconcile → verify → record a change list.
   - Re-critiques receive the previous log (`PREVIOUS`) and the change list (`CHANGES`). They check prior FAILs first (marking survivors `(recurring)`), then the changed regions, then run a fresh full pass.
-- **Severity tags.** Every FAIL is tagged `[blocker]` or `[minor]` after the binary call. Minor-only results get `VERDICT: MINOR FIXES ONLY` and skip the re-critique.
-- Session entries record `Target:`, so a re-critique can find its previous check. The log skill ranks the worst check by blocker count and surfaces `(recurring)` criteria.
+- **Severity tags.** Every FAIL is tagged `[blocker]` or `[minor]` after the binary call. Style and naming rules stay minor even when a standards file documents them. Minor-only results get `VERDICT: MINOR FIXES ONLY` and skip the re-critique.
+- Session entries record `Target:` (so a re-critique can find its previous check) and keep `(recurring)` on the Failing line. The log skill ranks the worst check by blocker count and surfaces `(recurring)` criteria.
+- New deterministic checks (200 total across both suites) guarding the round-reduction rules, the session entry format, and the new dispatch slots. Drift guards now also tie the README's deterministic total and the README and plugin/CLAUDE.md eval counts to the real numbers.
 - Three new evals (9 total): repeated injection must cite both locations, a re-critique must flag an unfixed sibling as recurring, and a minor-only change must get the minor-only verdict. The planted-bug evals also assert `[blocker]` tags.
 
 ### Changed
@@ -23,11 +24,12 @@ All notable changes to the devils-advocate plugin. Format follows [Keep a Change
 - **Unverifiable criteria** are marked PASS `(unverified)` and listed under Unverified instead of FAILed, since a FAIL needs evidence of a defect.
 - **`tests-pass` and `no-regressions` no longer overlap.** `no-regressions` now covers broken existing contracts (APIs, signatures, config, output formats).
 - Plan criteria are stack-neutral (dropped "Zod"). `api-verified` accepts installed source and type definitions as evidence.
+- README documents severity tags, the minor-only verdict, and the round-reduction loop. Its example output uses the current format, and the check/eval counts are current.
 - Prompting refreshed for current models: dropped "think step by step", explained the reasons behind rules instead of shouting them, and gave the code-mode target a default (uncommitted changes, otherwise HEAD).
 
 ### Fixed
 
-- v3.3.1's drift guards only covered SKILL.md — README.md and plugin/CLAUDE.md, two of the three files the dimension bug actually shipped in, were unguarded. Found by the plugin's own independent critique (check #15, `tests-exist` FAIL). Four new checks verify the dimension/criteria counts stated in both files against the headers counted from SKILL.md (consistency suite at 42; 169 deterministic total). Guard verified by seeded regression: flipping README back to "8 dimensions" fails the suite.
+- v3.3.1's drift guards only covered SKILL.md — README.md and plugin/CLAUDE.md, two of the three files the dimension bug actually shipped in, were unguarded. Found by the plugin's own independent critique (check #15, `tests-exist` FAIL). Four new checks verify the dimension/criteria counts stated in both files against the headers counted from SKILL.md. Guard verified by seeded regression: flipping README back to "8 dimensions" fails the suite.
 
 ## [3.3.1] — 2026-06-11
 

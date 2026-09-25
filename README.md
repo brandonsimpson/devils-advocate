@@ -12,7 +12,7 @@ Claude writes code confidently. Too confidently. Left unchecked, it'll tell you 
 
 A [devil's advocate](https://en.wikipedia.org/wiki/Devil%27s_advocate) argues against a position not because they believe the other side, but to surface the holes everyone else missed. This plugin gives Claude that role — the skeptical colleague who says "yeah, but what about..." instead of "LGTM."
 
-Every criterion demands `file:line` evidence and a fix suggestion — no hand-waving, no vibes-based reviews.
+Every failure demands `file:line` evidence for every place it occurs, a severity, and a fix suggestion. No hand-waving, no vibes-based reviews.
 
 ## What it catches
 
@@ -63,7 +63,7 @@ ln -s "$(pwd)/devils-advocate/plugin" ~/.claude/skills/devils-advocate
 
 Binary pass/fail critique across every dimension that matters. Auto-detects whether you're reviewing code or a plan document.
 
-**Independence gate:** When critiquing work Claude wrote in the same conversation, it automatically dispatches an independent subagent to avoid author bias — the reviewer never sees the author's reasoning, only the artifact and codebase.
+**Independence gate:** When critiquing work Claude wrote in the same conversation, it automatically dispatches an independent subagent to avoid author bias. The reviewer reads the skill itself and gets the artifact, the codebase, and the task as you stated it. It never sees the author's reasoning.
 
 **Code critique (20 criteria, 7 dimensions):**
 
@@ -88,7 +88,7 @@ Binary pass/fail critique across every dimension that matters. Auto-detects whet
 - **Integration** — Import paths valid, follows project patterns?
 - **Architecture** — Established boundaries respected, no hacky shortcuts?
 
-Every FAIL comes with a `Fix:` suggestion. Example output:
+Every FAIL is tagged `[blocker]` (wrong behavior, a security or data-loss risk, a broken build, a violated requirement) or `[minor]` (naming, clarity, small smells; style rules stay minor even when your CLAUDE.md documents them). It lists every location the problem appears and comes with a `Fix:` that covers all of them. Example output:
 
 ```
 DEVIL'S ADVOCATE CRITIQUE (Binary Eval)
@@ -99,29 +99,29 @@ Target: code changes for webhook handler
   Correctness:
     tests-pass ...... PASS
     logic-correct ... PASS
-    edge-cases ...... FAIL — No handling for empty payload at webhook.ts:45.
+    edge-cases ...... FAIL [blocker] — No handling for empty payload at webhook.ts:45.
                       Fix: Add early return with 400 status for empty/malformed payloads.
 
   Security:
     no-secrets ...... PASS
-    input-validated . FAIL — String interpolation in buildQuery() at db.ts:23.
-                      Fix: Use parameterized query builder.
-    no-injection .... FAIL — innerHTML used at dashboard.tsx:89.
+    input-validated . FAIL [blocker] — String interpolation in buildQuery() at db.ts:23 and findUser() at db.ts:61.
+                      Fix: Use the parameterized query builder in both.
+    no-injection .... FAIL [blocker] — innerHTML used at dashboard.tsx:89.
                       Fix: Use textContent or a sanitization library.
     auth-enforced ... PASS
 
   ...
 
-Result: 15/20 PASS — 5 criteria need fixing
+Result: 15/20 PASS — 5 failing (3 blocker, 2 minor)
 
 Failing criteria with fixes:
-1. edge-cases: Add early return for empty payloads at webhook.ts:45
-2. input-validated: Use parameterized queries at db.ts:23
-3. no-injection: Replace innerHTML at dashboard.tsx:89
-4. ...
+1. [blocker] edge-cases: Add early return for empty payloads at webhook.ts:45
+2. [blocker] input-validated: Use parameterized queries at db.ts:23 and db.ts:61
+3. [blocker] no-injection: Replace innerHTML at dashboard.tsx:89
+4. [minor] ...
 ```
 
-When everything passes, it says so plainly instead of inventing nits:
+When everything passes, it says so plainly instead of inventing nits. When only minor issues remain, it says so too (`VERDICT: MINOR FIXES ONLY`: fix and commit, no re-critique):
 
 ```
 Result: 20/20 PASS
@@ -134,11 +134,18 @@ Unverified:
 
 Every critique ends with an **Unverified** section — at least one thing it did *not* check. A reviewer that claims it verified everything is lying.
 
-Every FAIL lists **every** location the problem appears and is tagged `[blocker]` or `[minor]`. When criteria fail, the critique offers to fix them. The fix step covers every location, propagates each correction to other copies of the same fact, and checks that new content agrees with what was already there. It then re-runs the critique only if a blocker failed. The re-critique checks the previous FAILs first (anything that survived is marked `(recurring)`), reviews what the fixes changed, then does a fresh full pass. Minor-only results get `VERDICT: MINOR FIXES ONLY` and go straight to commit. Each critique authorizes exactly one commit: **fix → re-critique (blockers only) → commit**.
+**Fewer rounds.** Most extra critique rounds come from partial fixes (a value corrected in one place but not the other) and from fixes that contradict the rest of the work, not from issues the first review missed. So the loop is built to avoid both:
+
+- **The review sweeps completely.** It maps every requirement, checks every input and state for edge cases, and greps for other copies of each defect before reporting it.
+- **The fix step is structured.** It fixes every cited location, propagates each correction to other copies of the same fact, checks new content against what was already there, runs the tests, and records a list of what changed.
+- **Re-critiques start from the last result.** They get the previous critique and the change list, check the old FAILs first (marking any that survived `(recurring)`), review the changed regions for new contradictions, then do a fresh full pass.
+- **Minor-only results skip the re-critique.** Only a blocker triggers another round.
+
+Each critique authorizes exactly one commit: **fix → re-critique (blockers only) → commit**.
 
 ### `/devils-advocate:log`
 
-Session history — total checks, pass rate trend, and git SHA linking each check to a specific commit. Individual critiques are saved to `.devils-advocate/logs/` for later reference.
+Session history: total checks, pass rate trend, the worst check (ranked by blocker count), and a git SHA linking each check to a specific commit. Individual critiques are saved to `.devils-advocate/logs/` for later reference.
 
 ## Standards & Project Awareness
 
@@ -151,7 +158,7 @@ The critique skill automatically discovers your project's documented standards b
 
 ## Session Log & Hooks
 
-Every check is logged to `.devils-advocate/session.md` with a git SHA, so you can correlate results with specific commits. Full critique output is saved to individual files in `.devils-advocate/logs/`. Add `.devils-advocate/` to your `.gitignore`.
+Every check is logged to `.devils-advocate/session.md` with a git SHA and its target, so you can correlate results with specific commits and a re-critique can find the check it follows up on. Full critique output is saved to individual files in `.devils-advocate/logs/`. Add `.devils-advocate/` to your `.gitignore`.
 
 A pre-commit hook nudges you to run a critique before committing — the commit still proceeds, it's just a reminder. A plan-file hook suggests running `/devils-advocate:critique` when you write a plan file. Both hooks are configurable via `.devils-advocate/config.json`:
 
@@ -161,7 +168,7 @@ A pre-commit hook nudges you to run a critique before committing — the commit 
 
 ## How It's Tested
 
-The critic gets criticized too. The plugin ships with 169 deterministic checks (metadata, criteria completeness, hook behavior, output format) plus 6 live-LLM evals that feed planted-bug fixtures through the critique skill and assert it catches them — without manufacturing failures on clean work. On the eval suite's first run, it failed its own "clean" fixture; the model had found three real flaws in it. The fixtures got fixed, not the thresholds.
+The critic gets criticized too. The plugin ships with 200 deterministic checks (metadata, criteria completeness, hook behavior, output format, the round-reduction rules) plus 9 live-LLM evals. The evals feed planted-bug fixtures through the critique skill and assert that it catches them, tags them with the right severity, cites every location, and flags a missed fix as recurring, without manufacturing failures on clean work. On the eval suite's first run, it failed its own "clean" fixture; the model had found three real flaws in it. The fixtures got fixed, not the thresholds.
 
 Release history: [CHANGELOG.md](CHANGELOG.md)
 

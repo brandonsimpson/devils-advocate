@@ -128,8 +128,8 @@ Evaluate every criterion in the set. Each gets one of:
 A FAIL without a fix isn't actionable, so every FAIL carries one. A fix that names only one of several locations produces a partial fix and a regression next round, so list them all.
 
 **Tag every FAIL with a severity.** Decide PASS/FAIL first; severity never turns a FAIL into a PASS.
-- **`[blocker]`** — would cause wrong behavior, a security or data-loss risk, a failing build or test, a plan step that can't be executed as written, or a violation of an explicit requirement or documented standard
-- **`[minor]`** — everything else: naming, clarity, small smells, inconsistencies that don't change behavior
+- **`[blocker]`** — would cause wrong behavior, a security or data-loss risk, a failing build or test, a plan step that can't be executed as written, or a violation of an explicit requirement or of a documented standard that governs behavior, security, or contracts
+- **`[minor]`** — everything else: naming, clarity, small smells, inconsistencies that don't change behavior. Style and naming conventions are minor even when a standards file documents them.
 
 When unsure, ask whether shipping it as-is would cause a bug, an incident, or rework. Yes → blocker.
 
@@ -229,7 +229,7 @@ Read `.devils-advocate/session.md` if it exists; N is one more than its highest 
    ## Check #N — Critique | YYYY-MM-DD HH:MM | <git-sha>
    - **Result:** X/Y PASS
    - **Target:** [the Target line from the output]
-   - **Failing:** [comma-separated failing criteria with severity, e.g. "input-validated [blocker], naming-matches [minor]", or "none"]
+   - **Failing:** [comma-separated failing criteria with severity and any `(recurring)` marker, e.g. "input-validated [blocker] (recurring), naming-matches [minor]", or "none"]
    - **Summary:** [1-2 sentence summary]
    ```
 

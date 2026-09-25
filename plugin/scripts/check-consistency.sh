@@ -129,12 +129,21 @@ for entry in "../README.md README.md" "CLAUDE.md plugin/CLAUDE.md"; do
   else
     fail "$label dimension prose is '${STATED_DIMS:-none}' (expected only ${CODE_DIMS} and ${PLAN_DIMS})"
   fi
-  # Presence check only — incidental mentions like "5 criteria need fixing"
-  # in README's example output are legitimate, so uniqueness can't be asserted
+  # Presence check only — incidental counts in README's example output
+  # (e.g. "Result: 15/20 PASS — 5 failing") are legitimate, so uniqueness
+  # can't be asserted
   if grep -q "${CODE_COUNT} criteria" "$doc" && grep -q "${PLAN_COUNT} criteria" "$doc"; then
     pass "$label states ${CODE_COUNT} and ${PLAN_COUNT} criteria"
   else
     fail "$label criteria counts don't match SKILL.md (${CODE_COUNT}/${PLAN_COUNT})"
+  fi
+  # Eval count prose must match the evals eval.sh actually launches
+  EVAL_COUNT=$(grep -cE '^\(run_(plan|code)_critique ' scripts/eval.sh || true)
+  STATED_EVALS=$(grep -oE "[0-9]+ live-LLM evals" "$doc" | sort -u | tr '\n' ' ')
+  if [ "$STATED_EVALS" = "${EVAL_COUNT} live-LLM evals " ]; then
+    pass "$label states ${EVAL_COUNT} live-LLM evals"
+  else
+    fail "$label eval count is '${STATED_EVALS:-none}' (eval.sh launches ${EVAL_COUNT})"
   fi
 done
 

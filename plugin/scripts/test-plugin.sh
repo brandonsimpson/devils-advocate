@@ -782,6 +782,8 @@ for slot in PREVIOUS CHANGES; do
   check_skill "^- \`$slot\`" "dispatch template defines the $slot slot"
 done
 check_skill '^   - \*\*Target:\*\*' "session entry records Target (for re-critique lookup)"
+check_skill 'Failing:.*`(recurring)` marker' "session entry records (recurring) for the log skill"
+check_skill 'minor even when a standards file documents them' "documented style/naming rules stay [minor]"
 
 # eval.sh wires up every fixture
 for fixture in code-repeated-injection code-minor-only plan-recritique-partial-fix; do
@@ -798,6 +800,17 @@ if ! echo "$QUIET_OUT" | grep -q "32mPASS" && echo "$QUIET_OUT" | grep -q "Resul
   pass "check-consistency.sh --quiet suppresses PASS lines, keeps summary"
 else
   fail "check-consistency.sh --quiet output incorrect"
+fi
+echo ""
+
+# README states the deterministic total across both suites; this check counts
+# itself (+1) so the number stays exact
+CONS_TOTAL=$(echo "$QUIET_OUT" | sed 's/\x1b\[[0-9;]*m//g' | grep -oE 'Results: [0-9]+ passed(, [0-9]+ failed)?' | grep -oE '[0-9]+' | paste -sd+ - | bc)
+DET_TOTAL=$(( ${CONS_TOTAL:-0} + PASS + FAIL + 1 ))
+if grep -q "ships with ${DET_TOTAL} deterministic checks" ../README.md; then
+  pass "README states the deterministic total (${DET_TOTAL})"
+else
+  fail "README deterministic count is '$(grep -oE 'ships with [0-9]+ deterministic checks' ../README.md)' (actual ${DET_TOTAL})"
 fi
 echo ""
 
